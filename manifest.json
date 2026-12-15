@@ -1,0 +1,23 @@
+{
+  "name": "ApniDukan — Shop, QR & Khata",
+  "short_name": "ApniDukan",
+  "description": "हर दुकान का अपना पेज, UPI QR और डिजिटल खाता बुक",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#1a73e8",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "https://api.qrserver.com/v1/create-qr-code/?size=192x192&data=ApniDukan",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://api.qrserver.com/v1/create-qr-code/?size=512x512&data=ApniDukan",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
