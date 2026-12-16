@@ -138,7 +138,6 @@ input:focus, select:focus {
 .btn-sm { padding: 7px 11px; font-size: 0.8rem; border-radius: 9px; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
-/* KPI और टैब */
 .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
 .kpi-card {
   background: var(--surface);
@@ -168,7 +167,6 @@ input:focus, select:focus {
   border-color: var(--navy);
 }
 
-/* स्टोर हीरो बैनर */
 .store-hero {
   background: linear-gradient(135deg, #0b1f3a 0%, #134e4a 100%);
   color: #fff;
@@ -189,7 +187,6 @@ input:focus, select:focus {
   border-radius: 999px;
 }
 
-/* आइटम फ़ोटो कार्ड */
 .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 14px; }
 .item-card {
   background: var(--surface);
@@ -278,7 +275,6 @@ input:focus, select:focus {
 .photo-preview { display: flex; align-items: center; gap: 10px; }
 .photo-preview img { width: 76px; height: 57px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
 
-/* QR कार्ड */
 .qr-cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 .qr-card {
   background: var(--surface);
@@ -321,7 +317,6 @@ input:focus, select:focus {
   border-radius: 10px;
 }
 
-/* चिप्स, ऑर्डर व बिल */
 .chip-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-top: 10px; }
 .chip {
   padding: 7px 14px;

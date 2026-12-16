@@ -1,5 +1,30 @@
-const STORAGE_KEY = "apnidukan_pro_v1";
-let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"shops":[]}');
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+  getFirestore,
+  collection,
+  doc,
+  setDoc,
+  updateDoc,
+  onSnapshot,
+  arrayUnion
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAR9GGpmiRiUCJGwRYMvLq79HiagkDEcrg",
+  authDomain: "apni-dukan-pro.firebaseapp.com",
+  projectId: "apni-dukan-pro",
+  storageBucket: "apni-dukan-pro.firebasestorage.app",
+  messagingSenderId: "305181090278",
+  appId: "1:305181090278:web:d0df712644f98203573627",
+  measurementId: "G-FZL2CS7Y46"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const shopsCol = collection(db, "shops");
+
+const CACHE_KEY = "apnidukan_pro_cache_v1";
+let state = JSON.parse(localStorage.getItem(CACHE_KEY) || '{"shops":[]}');
 let activeShopId = null;
 let isOwnerUnlocked = false;
 let cart = [];
@@ -8,10 +33,10 @@ let pendingPhotoDataUrl = "";
 let currentBillOrder = null;
 
 const $ = (id) => document.getElementById(id);
-const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+const saveCache = () => localStorage.setItem(CACHE_KEY, JSON.stringify(state));
 const getActiveShop = () => state.shops.find((s) => s.id === activeShopId) || null;
 
-function compressImage(file, maxWidth = 680, quality = 0.74) {
+function compressImage(file, maxWidth = 640, quality = 0.72) {
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -31,17 +56,27 @@ function compressImage(file, maxWidth = 680, quality = 0.74) {
   });
 }
 
-function init() {
-  const params = new URLSearchParams(window.location.search);
-  const urlShopId = params.get("shop");
+function startRealtimeSync() {
+  onSnapshot(
+    shopsCol,
+    (snapshot) => {
+      state.shops = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      saveCache();
 
-  if (urlShopId && state.shops.some((s) => s.id === urlShopId)) {
-    activeShopId = urlShopId;
-    isOwnerUnlocked = false;
-  } else if (state.shops.length > 0) {
-    activeShopId = state.shops[0].id;
-  }
-  renderAll();
+      const params = new URLSearchParams(window.location.search);
+      const urlShopId = params.get("shop");
+
+      if (urlShopId && state.shops.some((s) => s.id === urlShopId)) {
+        activeShopId = urlShopId;
+      } else if (!activeShopId && state.shops.length > 0) {
+        activeShopId = state.shops[0].id;
+      }
+      renderAll();
+    },
+    (err) => {
+      console.error("Firestore sync error:", err);
+    }
+  );
 }
 
 function renderAll() {
@@ -97,10 +132,10 @@ function renderExistingShops() {
   });
 }
 
-$("createShopForm").addEventListener("submit", (e) => {
+$("createShopForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  const shopId = "shop_" + Date.now().toString(36);
   const newShop = {
-    id: "shop_" + Date.now().toString(36),
     name: $("shopNameInput").value.trim(),
     upi: $("shopUpiInput").value.trim(),
     phone: $("shopPhoneInput").value.trim(),
@@ -109,10 +144,9 @@ $("createShopForm").addEventListener("submit", (e) => {
     items: [],
     orders: []
   };
-  state.shops.push(newShop);
-  activeShopId = newShop.id;
+  await setDoc(doc(db, "shops", shopId), newShop);
+  activeShopId = shopId;
   isOwnerUnlocked = true;
-  saveState();
   e.target.reset();
   renderAll();
 });
@@ -139,17 +173,15 @@ $("unlockBtn").addEventListener("click", () => {
   }
 });
 
-$("resetPinBtn").addEventListener("click", () => {
+$("resetPinBtn").addEventListener("click", async () => {
   const shop = getActiveShop();
   if (!shop) return;
   const code = $("verifyRecoveryInput").value.trim();
   const newPin = $("newPinInput").value.trim();
   if (code === shop.recoveryCode && newPin.length === 4) {
-    shop.pin = newPin;
-    saveState();
+    await updateDoc(doc(db, "shops", shop.id), { pin: newPin });
     isOwnerUnlocked = true;
     alert("नया PIN सेव हो गया।");
-    renderAll();
   } else {
     alert("Secret Recovery Code गलत है या PIN 4 अंकों का नहीं है।");
   }
@@ -178,38 +210,41 @@ $("clearPhotoBtn").addEventListener("click", () => {
   $("photoPreviewWrap").classList.add("hidden");
 });
 
-$("addItemForm").addEventListener("submit", (e) => {
+$("addItemForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const shop = getActiveShop();
   if (!shop) return;
-  shop.items.push({
+  const newItem = {
     id: "item_" + Date.now().toString(36),
     name: $("itemNameInput").value.trim(),
     price: Number($("itemPriceInput").value),
     category: $("itemCategoryInput").value,
     photo: pendingPhotoDataUrl,
     inStock: true
+  };
+  await updateDoc(doc(db, "shops", shop.id), {
+    items: arrayUnion(newItem)
   });
-  saveState();
   pendingPhotoDataUrl = "";
   $("photoPreviewWrap").classList.add("hidden");
   e.target.reset();
-  renderOwnerDashboard(shop);
 });
 
 function renderOwnerDashboard(shop) {
-  const totalSales = shop.orders.reduce((sum, o) => sum + o.total, 0);
-  const pendingSales = shop.orders
+  const orders = shop.orders || [];
+  const items = shop.items || [];
+  const totalSales = orders.reduce((sum, o) => sum + o.total, 0);
+  const pendingSales = orders
     .filter((o) => o.status !== "Paid")
     .reduce((sum, o) => sum + o.total, 0);
 
-  $("kpiOrders").textContent = shop.orders.length;
+  $("kpiOrders").textContent = orders.length;
   $("kpiSales").textContent = "₹" + totalSales.toLocaleString("en-IN");
   $("kpiPending").textContent = "₹" + pendingSales.toLocaleString("en-IN");
 
   const menuGrid = $("ownerMenuGrid");
-  menuGrid.innerHTML = shop.items.length ? "" : "<p class='muted'>अभी कोई आइटम नहीं जुड़ा है।</p>";
-  shop.items.forEach((item) => {
+  menuGrid.innerHTML = items.length ? "" : "<p class='muted'>अभी कोई आइटम नहीं जुड़ा है।</p>";
+  items.forEach((item) => {
     const card = document.createElement("div");
     card.className = "item-card";
     card.innerHTML = `
@@ -233,23 +268,24 @@ function renderOwnerDashboard(shop) {
   });
 
   menuGrid.querySelectorAll("[data-toggle]").forEach((btn) => {
-    btn.onclick = () => {
-      const it = shop.items.find((i) => i.id === btn.dataset.toggle);
-      if (it) { it.inStock = !it.inStock; saveState(); renderOwnerDashboard(shop); }
+    btn.onclick = async () => {
+      const updatedItems = items.map((i) =>
+        i.id === btn.dataset.toggle ? { ...i, inStock: !i.inStock } : i
+      );
+      await updateDoc(doc(db, "shops", shop.id), { items: updatedItems });
     };
   });
 
   menuGrid.querySelectorAll("[data-del]").forEach((btn) => {
-    btn.onclick = () => {
-      shop.items = shop.items.filter((i) => i.id !== btn.dataset.del);
-      saveState();
-      renderOwnerDashboard(shop);
+    btn.onclick = async () => {
+      const updatedItems = items.filter((i) => i.id !== btn.dataset.del);
+      await updateDoc(doc(db, "shops", shop.id), { items: updatedItems });
     };
   });
 
   const ordersList = $("ordersList");
-  ordersList.innerHTML = shop.orders.length ? "" : "<p class='muted'>अभी कोई ऑर्डर नहीं आया है।</p>";
-  [...shop.orders].reverse().forEach((ord) => {
+  ordersList.innerHTML = orders.length ? "" : "<p class='muted'>अभी कोई ऑर्डर नहीं आया है।</p>";
+  [...orders].reverse().forEach((ord) => {
     const row = document.createElement("div");
     row.className = "order-row" + (ord.status === "Paid" ? " paid" : "");
     row.innerHTML = `
@@ -271,15 +307,17 @@ function renderOwnerDashboard(shop) {
 
   ordersList.querySelectorAll("[data-bill]").forEach((btn) => {
     btn.onclick = () => {
-      const ord = shop.orders.find((o) => o.id === btn.dataset.bill);
+      const ord = orders.find((o) => o.id === btn.dataset.bill);
       if (ord) openBillModal(shop, ord);
     };
   });
 
   ordersList.querySelectorAll("[data-paid]").forEach((btn) => {
-    btn.onclick = () => {
-      const ord = shop.orders.find((o) => o.id === btn.dataset.paid);
-      if (ord) { ord.status = "Paid"; saveState(); renderOwnerDashboard(shop); }
+    btn.onclick = async () => {
+      const updatedOrders = orders.map((o) =>
+        o.id === btn.dataset.paid ? { ...o, status: "Paid" } : o
+      );
+      await updateDoc(doc(db, "shops", shop.id), { orders: updatedOrders });
     };
   });
 
@@ -294,7 +332,7 @@ function renderOwnerDashboard(shop) {
   $("menuQrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(menuLink)}`;
   $("upiQrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiUri)}`;
 
-  $("settingsInfoText").textContent = `दुकान: ${shop.name} | UPI: ${shop.upi} | आइटम: ${shop.items.length}`;
+  $("settingsInfoText").textContent = `दुकान: ${shop.name} | UPI: ${shop.upi} | आइटम: ${items.length}`;
 }
 
 $("copyMenuLinkBtn").addEventListener("click", () => {
@@ -304,12 +342,18 @@ $("copyMenuLinkBtn").addEventListener("click", () => {
 
 $("switchToCustomerBtn").addEventListener("click", () => { isOwnerUnlocked = false; renderAll(); });
 $("lockShopBtn").addEventListener("click", () => { isOwnerUnlocked = false; renderAll(); });
+$("newShopBtn").addEventListener("click", () => {
+  activeShopId = null;
+  isOwnerUnlocked = false;
+  renderAll();
+});
 
 function renderCustomerView(shop) {
+  const items = shop.items || [];
   $("heroShopName").textContent = shop.name;
   $("heroShopMeta").textContent = `UPI: ${shop.upi} • डिजिटल मेनू व रसीद`;
 
-  const categories = ["सभी", ...new Set(shop.items.map((i) => i.category))];
+  const categories = ["सभी", ...new Set(items.map((i) => i.category))];
   const chipWrap = $("categoryChips");
   chipWrap.innerHTML = "";
   categories.forEach((cat) => {
@@ -322,7 +366,7 @@ function renderCustomerView(shop) {
   });
 
   const query = $("customerSearchInput").value.trim().toLowerCase();
-  const filtered = shop.items.filter((item) => {
+  const filtered = items.filter((item) => {
     const catOk = selectedCategory === "सभी" || item.category === selectedCategory;
     const textOk = !query || item.name.toLowerCase().includes(query);
     return catOk && textOk;
@@ -374,7 +418,7 @@ $("customerSearchInput").addEventListener("input", () => {
 });
 
 function updateCart(shop, itemId, delta) {
-  const item = shop.items.find((i) => i.id === itemId);
+  const item = (shop.items || []).find((i) => i.id === itemId);
   if (!item) return;
   const existing = cart.find((c) => c.id === itemId);
   if (existing) {
@@ -420,15 +464,16 @@ $("paymentModeSelect").addEventListener("change", () => {
   if (shop) renderCart(shop);
 });
 
-$("placeOrderBtn").addEventListener("click", () => {
+$("placeOrderBtn").addEventListener("click", async () => {
   const shop = getActiveShop();
   if (!shop || cart.length === 0) return;
 
+  const orders = shop.orders || [];
   const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
   const mode = $("paymentModeSelect").value;
   const newOrder = {
     id: "ord_" + Date.now().toString(36),
-    billNo: "AD-" + String(shop.orders.length + 101),
+    billNo: "AD-" + String(orders.length + 101),
     customerName: $("customerNameInput").value.trim() || "ग्राहक",
     items: [...cart],
     total,
@@ -437,8 +482,10 @@ $("placeOrderBtn").addEventListener("click", () => {
     createdAt: new Date().toLocaleString("hi-IN")
   };
 
-  shop.orders.push(newOrder);
-  saveState();
+  await updateDoc(doc(db, "shops", shop.id), {
+    orders: arrayUnion(newOrder)
+  });
+
   cart = [];
   $("customerNameInput").value = "";
   renderCustomerView(shop);
@@ -482,4 +529,5 @@ $("whatsappBillBtn").addEventListener("click", () => {
 
 $("closeBillBtn").addEventListener("click", () => $("billModal").classList.add("hidden"));
 
-init();
+renderAll();
+startRealtimeSync();

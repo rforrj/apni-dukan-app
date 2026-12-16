@@ -13,7 +13,7 @@
       <div class="brand-mark">AD</div>
       <div>
         <h1 id="headerShopName">ApniDukan</h1>
-        <p id="headerSubtitle">Smart Storefront • Instant UPI • Digital Bill</p>
+        <p id="headerSubtitle">Smart Storefront • Instant UPI • Live Sync</p>
       </div>
     </div>
     <button id="modeSwitchBtn" class="btn btn-glass" type="button">दुकानदार लॉगिन</button>
@@ -22,9 +22,9 @@
   <main class="container">
     <!-- दुकान बनाएं / चुनें -->
     <section id="setupSection" class="card surface-elevated">
-      <div class="section-badge">शुरुआत करें</div>
+      <div class="section-badge">क्लाउड सिंक चालू</div>
       <h2>अपना डिजिटल स्टोर सेटअप करें</h2>
-      <p class="muted">एक बार विवरण भरें—ग्राहक मेनू QR, डायरेक्ट UPI और डिजिटल बिल तुरंत तैयार हो जाएंगे।</p>
+      <p class="muted">एक बार विवरण भरें—ग्राहक मेनू QR, डायरेक्ट UPI और डिजिटल बिल सभी डिवाइस पर लाइव रहेंगे।</p>
       <div id="existingShopsWrap" class="chip-row"></div>
 
       <form id="createShopForm" class="grid-form">
@@ -154,6 +154,7 @@
           <div class="btn-row">
             <button type="button" id="switchToCustomerBtn" class="btn btn-primary">ग्राहक व्यू देखें</button>
             <button type="button" id="lockShopBtn" class="btn btn-secondary">डैशबोर्ड लॉक करें</button>
+            <button type="button" id="newShopBtn" class="btn btn-outline">+ नई दुकान बनाएं</button>
           </div>
         </div>
       </div>
@@ -231,6 +232,6 @@
     </div>
   </div>
 
-  <script src="./app.js"></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
