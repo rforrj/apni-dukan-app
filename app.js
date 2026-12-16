@@ -1,4 +1,4 @@
-const STORAGE_KEY = "apnidukan_v2_data";
+const STORAGE_KEY = "apnidukan_pro_v1";
 let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"shops":[]}');
 let activeShopId = null;
 let isOwnerUnlocked = false;
@@ -11,8 +11,7 @@ const $ = (id) => document.getElementById(id);
 const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 const getActiveShop = () => state.shops.find((s) => s.id === activeShopId) || null;
 
-// फ़ोटो को ऑटो-कंप्रेस करें ताकि पेज तेज़ खुले और स्टोरेज न भरे
-function compressImage(file, maxWidth = 640, quality = 0.72) {
+function compressImage(file, maxWidth = 680, quality = 0.74) {
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -69,13 +68,13 @@ function renderAll() {
     $("customerView").classList.add("hidden");
     $("stickyCartBar").classList.add("hidden");
     $("ownerDashboard").classList.remove("hidden");
-    $("modeSwitchBtn").textContent = "👀 ग्राहक व्यू";
+    $("modeSwitchBtn").textContent = "ग्राहक व्यू";
     renderOwnerDashboard(shop);
   } else {
     $("setupSection").classList.add("hidden");
     $("ownerDashboard").classList.add("hidden");
     $("customerView").classList.remove("hidden");
-    $("modeSwitchBtn").textContent = "🔒 दुकानदार लॉगिन";
+    $("modeSwitchBtn").textContent = "दुकानदार लॉगिन";
     renderCustomerView(shop);
   }
 }
@@ -87,7 +86,7 @@ function renderExistingShops() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "chip" + (s.id === activeShopId ? " active" : "");
-    btn.textContent = "🏪 " + s.name;
+    btn.textContent = s.name;
     btn.onclick = () => {
       activeShopId = s.id;
       isOwnerUnlocked = false;
@@ -98,7 +97,6 @@ function renderExistingShops() {
   });
 }
 
-// नई दुकान बनाना
 $("createShopForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const newShop = {
@@ -119,7 +117,6 @@ $("createShopForm").addEventListener("submit", (e) => {
   renderAll();
 });
 
-// मोड स्विच और PIN लॉगिन
 $("modeSwitchBtn").addEventListener("click", () => {
   if (isOwnerUnlocked) {
     isOwnerUnlocked = false;
@@ -138,7 +135,7 @@ $("unlockBtn").addEventListener("click", () => {
     $("unlockPinInput").value = "";
     renderAll();
   } else {
-    alert("गलत PIN! कृपया सही PIN डालें या Secret Recovery Code से रीसेट करें।");
+    alert("गलत PIN। सही PIN डालें या Secret Recovery Code से रीसेट करें।");
   }
 });
 
@@ -151,14 +148,13 @@ $("resetPinBtn").addEventListener("click", () => {
     shop.pin = newPin;
     saveState();
     isOwnerUnlocked = true;
-    alert("नया PIN सेव हो गया!");
+    alert("नया PIN सेव हो गया।");
     renderAll();
   } else {
-    alert("Secret Recovery Code गलत है या नया PIN 4 अंकों का नहीं है।");
+    alert("Secret Recovery Code गलत है या PIN 4 अंकों का नहीं है।");
   }
 });
 
-// टैब बदलना
 document.querySelectorAll(".tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -168,7 +164,6 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
   });
 });
 
-// फ़ोटो प्रीव्यू और कंप्रेस
 $("itemPhotoInput").addEventListener("change", async (e) => {
   const file = e.target.files[0];
   if (!file) return;
@@ -183,7 +178,6 @@ $("clearPhotoBtn").addEventListener("click", () => {
   $("photoPreviewWrap").classList.add("hidden");
 });
 
-// आइटम जोड़ना
 $("addItemForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const shop = getActiveShop();
@@ -210,12 +204,11 @@ function renderOwnerDashboard(shop) {
     .reduce((sum, o) => sum + o.total, 0);
 
   $("kpiOrders").textContent = shop.orders.length;
-  $("kpiSales").textContent = "₹" + totalSales;
-  $("kpiPending").textContent = "₹" + pendingSales;
+  $("kpiSales").textContent = "₹" + totalSales.toLocaleString("en-IN");
+  $("kpiPending").textContent = "₹" + pendingSales.toLocaleString("en-IN");
 
-  // दुकानदार मेनू ग्रिड
   const menuGrid = $("ownerMenuGrid");
-  menuGrid.innerHTML = shop.items.length ? "" : "<p class='muted'>अभी कोई आइटम नहीं जुड़ा है। ऊपर से जोड़ें।</p>";
+  menuGrid.innerHTML = shop.items.length ? "" : "<p class='muted'>अभी कोई आइटम नहीं जुड़ा है।</p>";
   shop.items.forEach((item) => {
     const card = document.createElement("div");
     card.className = "item-card";
@@ -254,7 +247,6 @@ function renderOwnerDashboard(shop) {
     };
   });
 
-  // ऑर्डर और बिल लिस्ट
   const ordersList = $("ordersList");
   ordersList.innerHTML = shop.orders.length ? "" : "<p class='muted'>अभी कोई ऑर्डर नहीं आया है।</p>";
   [...shop.orders].reverse().forEach((ord) => {
@@ -265,12 +257,12 @@ function renderOwnerDashboard(shop) {
         <strong>#${ord.billNo} • ${ord.customerName || "ग्राहक"}</strong>
         <span class="badge ${ord.status === "Paid" ? "paid" : ""}">${ord.paymentMode} • ${ord.status}</span>
       </div>
-      <div class="muted">${ord.items.map((i) => `${i.name} x${i.qty}`).join(", ")}</div>
+      <div class="muted">${ord.items.map((i) => `${i.name} × ${i.qty}`).join(", ")}</div>
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong>कुल: ₹${ord.total}</strong>
+        <strong>₹${ord.total.toLocaleString("en-IN")}</strong>
         <div class="btn-row" style="margin-top:0;">
-          <button type="button" class="btn btn-sm btn-primary" data-bill="${ord.id}">🧾 बिल देखें</button>
-          ${ord.status !== "Paid" ? `<button type="button" class="btn btn-sm btn-upi" data-paid="${ord.id}">✅ Paid करें</button>` : ""}
+          <button type="button" class="btn btn-sm btn-primary" data-bill="${ord.id}">बिल देखें</button>
+          ${ord.status !== "Paid" ? `<button type="button" class="btn btn-sm btn-upi" data-paid="${ord.id}">Paid मार्क करें</button>` : ""}
         </div>
       </div>
     `;
@@ -291,7 +283,6 @@ function renderOwnerDashboard(shop) {
     };
   });
 
-  // QR कार्ड अपडेट
   const baseUrl = window.location.origin + window.location.pathname;
   const menuLink = `${baseUrl}?shop=${encodeURIComponent(shop.id)}`;
   const upiUri = `upi://pay?pa=${encodeURIComponent(shop.upi)}&pn=${encodeURIComponent(shop.name)}&cu=INR`;
@@ -303,19 +294,21 @@ function renderOwnerDashboard(shop) {
   $("menuQrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(menuLink)}`;
   $("upiQrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiUri)}`;
 
-  $("settingsInfoText").textContent = `दुकान: ${shop.name} | UPI: ${shop.upi} | कुल आइटम: ${shop.items.length}`;
+  $("settingsInfoText").textContent = `दुकान: ${shop.name} | UPI: ${shop.upi} | आइटम: ${shop.items.length}`;
 }
 
 $("copyMenuLinkBtn").addEventListener("click", () => {
   navigator.clipboard.writeText($("menuUrlText").textContent);
-  alert("ग्राहक मेनू लिंक कॉपी हो गया!");
+  alert("स्टोर लिंक कॉपी हो गया।");
 });
 
 $("switchToCustomerBtn").addEventListener("click", () => { isOwnerUnlocked = false; renderAll(); });
 $("lockShopBtn").addEventListener("click", () => { isOwnerUnlocked = false; renderAll(); });
 
-// ग्राहक व्यू और कार्ट
 function renderCustomerView(shop) {
+  $("heroShopName").textContent = shop.name;
+  $("heroShopMeta").textContent = `UPI: ${shop.upi} • डिजिटल मेनू व रसीद`;
+
   const categories = ["सभी", ...new Set(shop.items.map((i) => i.category))];
   const chipWrap = $("categoryChips");
   chipWrap.innerHTML = "";
@@ -345,7 +338,7 @@ function renderCustomerView(shop) {
       <div class="item-media">
         ${item.photo ? `<img src="${item.photo}" alt="${item.name}">` : `<span class="item-fallback">${item.name.slice(0, 2).toUpperCase()}</span>`}
         <span class="price-pill">₹${item.price}</span>
-        ${!item.inStock ? `<span class="stock-badge">उपलब्ध नहीं</span>` : ""}
+        ${!item.inStock ? `<span class="stock-badge">Sold Out</span>` : ""}
       </div>
       <div class="item-body">
         <div>
@@ -354,14 +347,14 @@ function renderCustomerView(shop) {
         </div>
         ${
           !item.inStock
-            ? `<button class="btn btn-secondary btn-sm" disabled>Out of Stock</button>`
+            ? `<button class="btn btn-secondary btn-sm" disabled>उपलब्ध नहीं</button>`
             : inCart
             ? `<div class="qty-control">
                  <button type="button" data-dec="${item.id}">-</button>
                  <span>${inCart.qty}</span>
                  <button type="button" data-inc="${item.id}">+</button>
                </div>`
-            : `<button type="button" class="btn btn-primary btn-sm" data-add="${item.id}">+ Add</button>`
+            : `<button type="button" class="btn btn-primary btn-sm" data-add="${item.id}">+ जोड़ें</button>`
         }
       </div>
     `;
@@ -405,11 +398,11 @@ function renderCart(shop) {
 
   $("checkoutCard").classList.remove("hidden");
   $("stickyCartBar").classList.remove("hidden");
-  $("stickyCartSummary").textContent = `${count} आइटम | ₹${total}`;
-  $("cartTotalAmount").textContent = "₹" + total;
+  $("stickyCartSummary").textContent = `${count} आइटम • ₹${total.toLocaleString("en-IN")}`;
+  $("cartTotalAmount").textContent = "₹" + total.toLocaleString("en-IN");
 
   $("cartItemsList").innerHTML = cart
-    .map((c) => `<div class="bill-line"><span>${c.name} × ${c.qty}</span><strong>₹${c.price * c.qty}</strong></div>`)
+    .map((c) => `<div class="bill-line"><span>${c.name} × ${c.qty}</span><strong>₹${(c.price * c.qty).toLocaleString("en-IN")}</strong></div>`)
     .join("");
 
   const mode = $("paymentModeSelect").value;
@@ -427,7 +420,6 @@ $("paymentModeSelect").addEventListener("change", () => {
   if (shop) renderCart(shop);
 });
 
-// ऑर्डर प्लेस करें और तुरंत बिल दिखाएं
 $("placeOrderBtn").addEventListener("click", () => {
   const shop = getActiveShop();
   if (!shop || cart.length === 0) return;
@@ -453,16 +445,15 @@ $("placeOrderBtn").addEventListener("click", () => {
   openBillModal(shop, newOrder);
 });
 
-// डिजिटल बिल मोडल और WhatsApp शेयर
 function openBillModal(shop, order) {
   currentBillOrder = { shop, order };
   $("billShopName").textContent = shop.name;
-  $("billMeta").textContent = `बिल नं: ${order.billNo} | ${order.createdAt} | ग्राहक: ${order.customerName}`;
+  $("billMeta").textContent = `रसीद #${order.billNo} • ${order.createdAt} • ${order.customerName}`;
   $("billBody").innerHTML = order.items
-    .map((i) => `<div class="bill-line"><span>${i.name} × ${i.qty}</span><span>₹${i.price * i.qty}</span></div>`)
+    .map((i) => `<div class="bill-line"><span>${i.name} × ${i.qty}</span><span>₹${(i.price * i.qty).toLocaleString("en-IN")}</span></div>`)
     .join("");
-  $("billTotal").textContent = `कुल राशि: ₹${order.total}`;
-  $("billPaymentStatus").textContent = `${order.paymentMode} (${order.status})`;
+  $("billTotal").textContent = `कुल: ₹${order.total.toLocaleString("en-IN")}`;
+  $("billPaymentStatus").textContent = `${order.paymentMode} • ${order.status}`;
   $("billModal").classList.remove("hidden");
 }
 
@@ -470,15 +461,15 @@ $("whatsappBillBtn").addEventListener("click", () => {
   if (!currentBillOrder) return;
   const { shop, order } = currentBillOrder;
   const lines = [
-    `*${shop.name} - डिजिटल बिल*`,
-    `बिल नं: ${order.billNo}`,
-    `तारीख: ${order.createdAt}`,
+    `*${shop.name} — डिजिटल रसीद*`,
+    `रसीद #${order.billNo}`,
+    `समय: ${order.createdAt}`,
     `ग्राहक: ${order.customerName}`,
-    `----------------------`,
-    ...order.items.map((i) => `${i.name} x${i.qty} = ₹${i.price * i.qty}`),
-    `----------------------`,
+    `--------------------`,
+    ...order.items.map((i) => `${i.name} × ${i.qty} = ₹${i.price * i.qty}`),
+    `--------------------`,
     `*कुल राशि: ₹${order.total}*`,
-    `पेमेंट: ${order.paymentMode} (${order.status})`,
+    `भुगतान: ${order.paymentMode} (${order.status})`,
     `धन्यवाद!`
   ].join("\n");
 

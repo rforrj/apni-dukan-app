@@ -3,61 +3,62 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ApniDukan - डिजिटल मेनू, UPI और बिल</title>
+  <title>ApniDukan Pro — डिजिटल स्टोर, UPI और बिल</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-badge">🏪</span>
+      <div class="brand-mark">AD</div>
       <div>
         <h1 id="headerShopName">ApniDukan</h1>
-        <p id="headerSubtitle">आसान मेनू • UPI पेमेंट • तुरंत बिल</p>
+        <p id="headerSubtitle">Smart Storefront • Instant UPI • Digital Bill</p>
       </div>
     </div>
-    <button id="modeSwitchBtn" class="btn btn-outline-light" type="button">दुकानदार लॉगिन</button>
+    <button id="modeSwitchBtn" class="btn btn-glass" type="button">दुकानदार लॉगिन</button>
   </header>
 
   <main class="container">
-    <!-- दुकान बनाएं / चुनें पैनल -->
-    <section id="setupSection" class="card">
-      <h2>🏪 अपनी दुकान शुरू करें या चुनें</h2>
+    <!-- दुकान बनाएं / चुनें -->
+    <section id="setupSection" class="card surface-elevated">
+      <div class="section-badge">शुरुआत करें</div>
+      <h2>अपना डिजिटल स्टोर सेटअप करें</h2>
+      <p class="muted">एक बार विवरण भरें—ग्राहक मेनू QR, डायरेक्ट UPI और डिजिटल बिल तुरंत तैयार हो जाएंगे।</p>
       <div id="existingShopsWrap" class="chip-row"></div>
 
       <form id="createShopForm" class="grid-form">
-        <input type="text" id="shopNameInput" placeholder="दुकान का नाम (जैसे: शर्मा टी स्टॉल)" required />
-        <input type="text" id="shopUpiInput" placeholder="UPI ID (जैसे: rohit@okicici)" required />
+        <input type="text" id="shopNameInput" placeholder="दुकान का नाम (जैसे: Brothers Café)" required />
+        <input type="text" id="shopUpiInput" placeholder="UPI ID (जैसे: shopname@okicici)" required />
         <input type="tel" id="shopPhoneInput" placeholder="WhatsApp नंबर (10 अंक, वैकल्पिक)" maxlength="10" />
         <input type="password" id="shopPinInput" placeholder="4 अंकों का PIN बनाएं" maxlength="4" inputmode="numeric" required />
-        <input type="text" id="shopRecoveryInput" placeholder="Secret Recovery Code (PIN भूलने पर काम आएगा)" required />
-        <button type="submit" class="btn btn-primary">✅ दुकान सेव करें</button>
+        <input type="text" id="shopRecoveryInput" placeholder="Secret Recovery Code (PIN रीसेट के लिए)" required />
+        <button type="submit" class="btn btn-primary">स्टोर शुरू करें</button>
       </form>
     </section>
 
-    <!-- PIN अनलॉक बॉक्स -->
+    <!-- PIN अनलॉक -->
     <section id="pinUnlockSection" class="card hidden">
-      <h2 id="unlockTitle">🔒 दुकानदार डैशबोर्ड खोलें</h2>
+      <h2>दुकानदार डैशबोर्ड अनलॉक करें</h2>
       <div class="inline-form">
         <input type="password" id="unlockPinInput" placeholder="4 अंकों का PIN डालें" maxlength="4" inputmode="numeric" />
-        <button id="unlockBtn" class="btn btn-primary" type="button">खोलें</button>
+        <button id="unlockBtn" class="btn btn-primary" type="button">अनलॉक</button>
       </div>
       <details class="recovery-box">
         <summary>PIN भूल गए? Secret Recovery Code से रीसेट करें</summary>
         <div class="grid-form">
-          <input type="text" id="verifyRecoveryInput" placeholder="अपना Secret Recovery Code डालें" />
+          <input type="text" id="verifyRecoveryInput" placeholder="Secret Recovery Code डालें" />
           <input type="password" id="newPinInput" placeholder="नया 4 अंकों का PIN" maxlength="4" inputmode="numeric" />
-          <button id="resetPinBtn" class="btn btn-secondary" type="button">PIN बदलें</button>
+          <button id="resetPinBtn" class="btn btn-secondary" type="button">नया PIN सेव करें</button>
         </div>
       </details>
     </section>
 
     <!-- दुकानदार डैशबोर्ड -->
     <section id="ownerDashboard" class="hidden">
-      <!-- 3 मुख्य KPI कार्ड -->
       <div class="kpi-grid">
         <div class="kpi-card">
-          <span>आज के ऑर्डर</span>
+          <span>कुल ऑर्डर</span>
           <strong id="kpiOrders">0</strong>
         </div>
         <div class="kpi-card">
@@ -70,92 +71,89 @@
         </div>
       </div>
 
-      <!-- 4 बड़े आसान टैब -->
       <nav class="tab-bar">
-        <button class="tab-btn active" data-tab="ordersTab" type="button">🧾 ऑर्डर और बिल</button>
-        <button class="tab-btn" data-tab="menuTab" type="button">🍔 मेनू / फ़ोटो</button>
-        <button class="tab-btn" data-tab="qrTab" type="button">📱 QR कार्ड</button>
-        <button class="tab-btn" data-tab="settingsTab" type="button">⚙️ सेटिंग्स</button>
+        <button class="tab-btn active" data-tab="ordersTab" type="button">ऑर्डर व बिल</button>
+        <button class="tab-btn" data-tab="menuTab" type="button">मेनू व फ़ोटो</button>
+        <button class="tab-btn" data-tab="qrTab" type="button">QR कार्ड</button>
+        <button class="tab-btn" data-tab="settingsTab" type="button">सेटिंग्स</button>
       </nav>
 
-      <!-- टैब 1: ऑर्डर और बिल -->
+      <!-- ऑर्डर व बिल -->
       <div id="ordersTab" class="tab-panel">
         <div class="card">
-          <div class="section-head">
-            <h3>ताज़ा ऑर्डर और डिजिटल बिल</h3>
-          </div>
+          <h3>लाइव ऑर्डर और डिजिटल रसीद</h3>
           <div id="ordersList" class="stack-list"></div>
         </div>
       </div>
 
-      <!-- टैब 2: मेनू और फ़ोटो -->
+      <!-- मेनू व फ़ोटो -->
       <div id="menuTab" class="tab-panel hidden">
         <div class="card">
-          <h3>➕ नया आइटम और फ़ोटो जोड़ें</h3>
+          <h3>नया आइटम जोड़ें</h3>
           <form id="addItemForm" class="grid-form">
-            <input type="text" id="itemNameInput" placeholder="आइटम का नाम (जैसे: मसाला चाय)" required />
-            <input type="number" id="itemPriceInput" placeholder="दाम ₹ (जैसे: 20)" min="1" required />
+            <input type="text" id="itemNameInput" placeholder="आइटम का नाम (जैसे: कोल्ड कॉफी)" required />
+            <input type="number" id="itemPriceInput" placeholder="दाम ₹ (जैसे: 80)" min="1" required />
             <select id="itemCategoryInput">
-              <option value="चाय-नाश्ता">चाय-नाश्ता</option>
+              <option value="चाय-कॉफी">चाय-कॉफी</option>
+              <option value="स्नैक्स / फ़ूड">स्नैक्स / फ़ूड</option>
               <option value="किराना">किराना</option>
-              <option value="पेय / जूस">पेय / जूस</option>
               <option value="अन्य">अन्य</option>
             </select>
             <label class="file-upload-box">
-              <span>📷 आइटम की फ़ोटो चुनें या खींचें (वैकल्पिक)</span>
+              <span>आइटम की साफ़ फ़ोटो चुनें या कैमरा खोलें (ऑटो-कंप्रेस होगा)</span>
               <input type="file" id="itemPhotoInput" accept="image/*" capture="environment" />
             </label>
             <div id="photoPreviewWrap" class="photo-preview hidden">
               <img id="photoPreviewImg" alt="Preview" />
-              <button type="button" id="clearPhotoBtn" class="btn btn-sm btn-danger">फ़ोटो हटाएं</button>
+              <button type="button" id="clearPhotoBtn" class="btn btn-sm btn-danger">हटाएं</button>
             </div>
             <button type="submit" class="btn btn-primary">मेनू में जोड़ें</button>
           </form>
         </div>
 
         <div class="card">
-          <h3>आपका मेनू</h3>
+          <h3>स्टोर मेनू कैटलॉग</h3>
           <div id="ownerMenuGrid" class="menu-grid"></div>
         </div>
       </div>
 
-      <!-- टैब 3: हाई-कंट्रास्ट QR कार्ड -->
+      <!-- QR कार्ड -->
       <div id="qrTab" class="tab-panel hidden">
         <div class="qr-cards-grid">
-          <div class="qr-card menu-qr-theme">
-            <span class="qr-tag">ग्राहक मेनू QR</span>
-            <h3 id="qrShopTitle">दुकान का नाम</h3>
+          <div class="qr-card">
+            <span class="qr-tag">Customer Storefront QR</span>
+            <h3 id="qrShopTitle">दुकान</h3>
             <div class="qr-frame">
               <img id="menuQrImg" alt="Customer Menu QR" />
             </div>
             <p class="qr-hint">मेनू देखने और ऑर्डर करने के लिए स्कैन करें</p>
             <p id="menuUrlText" class="url-pill"></p>
             <div class="btn-row">
-              <button type="button" id="copyMenuLinkBtn" class="btn btn-secondary">🔗 लिंक कॉपी</button>
-              <button type="button" onclick="window.print()" class="btn btn-primary">🖨️ प्रिंट कार्ड</button>
+              <button type="button" id="copyMenuLinkBtn" class="btn btn-secondary">लिंक कॉपी करें</button>
+              <button type="button" onclick="window.print()" class="btn btn-primary">कार्ड प्रिंट करें</button>
             </div>
           </div>
 
-          <div class="qr-card upi-qr-theme">
-            <span class="qr-tag">डायरेक्ट UPI पेमेंट QR</span>
-            <h3 id="upiQrShopTitle">दुकान का नाम</h3>
+          <div class="qr-card upi-card">
+            <span class="qr-tag emerald">Direct UPI QR</span>
+            <h3 id="upiQrShopTitle">दुकान</h3>
             <div class="qr-frame">
               <img id="upiQrImg" alt="Direct UPI QR" />
             </div>
-            <p class="qr-hint">किसी भी UPI ऐप (GPay, PhonePe, Paytm) से स्कैन करें</p>
+            <p class="qr-hint">किसी भी UPI ऐप से सीधा भुगतान करें</p>
             <p id="upiIdDisplay" class="url-pill"></p>
           </div>
         </div>
       </div>
 
-      <!-- टैब 4: सेटिंग्स -->
+      <!-- सेटिंग्स -->
       <div id="settingsTab" class="tab-panel hidden">
         <div class="card">
-          <h3>दुकान की जानकारी और बैकअप</h3>
+          <h3>स्टोर विवरण</h3>
           <p id="settingsInfoText" class="muted"></p>
           <div class="btn-row">
-            <button type="button" id="switchToCustomerBtn" class="btn btn-primary">👀 ग्राहक मेनू देखें</button>
-            <button type="button" id="lockShopBtn" class="btn btn-secondary">🔒 डैशबोर्ड लॉक करें</button>
+            <button type="button" id="switchToCustomerBtn" class="btn btn-primary">ग्राहक व्यू देखें</button>
+            <button type="button" id="lockShopBtn" class="btn btn-secondary">डैशबोर्ड लॉक करें</button>
           </div>
         </div>
       </div>
@@ -163,24 +161,31 @@
 
     <!-- ग्राहक व्यू -->
     <section id="customerView" class="hidden">
+      <div class="store-hero">
+        <div>
+          <span class="status-pill">● Open for Orders</span>
+          <h2 id="heroShopName">दुकान</h2>
+          <p id="heroShopMeta" class="muted">डिजिटल मेनू • UPI पेमेंट • तुरंत रसीद</p>
+        </div>
+      </div>
+
       <div class="card filter-bar">
-        <input type="search" id="customerSearchInput" placeholder="🔍 आइटम खोजें..." />
+        <input type="search" id="customerSearchInput" placeholder="आइटम खोजें..." />
         <div id="categoryChips" class="chip-row"></div>
       </div>
 
       <div id="customerMenuGrid" class="menu-grid"></div>
 
-      <!-- कार्ट और UPI चेकआउट -->
       <div id="checkoutCard" class="card checkout-box hidden">
-        <h3>🛒 आपका ऑर्डर और बिल</h3>
+        <h3>ऑर्डर समरी और बिल</h3>
         <div id="cartItemsList" class="stack-list"></div>
         <div class="total-bar">
-          <span>कुल राशि:</span>
+          <span>देय राशि</span>
           <strong id="cartTotalAmount">₹0</strong>
         </div>
 
         <div class="grid-form">
-          <input type="text" id="customerNameInput" placeholder="आपका नाम (बिल के लिए)" />
+          <input type="text" id="customerNameInput" placeholder="ग्राहक का नाम (बिल पर छपेगा)" />
           <select id="paymentModeSelect">
             <option value="UPI">Direct UPI Payment</option>
             <option value="Cash">Cash (काउंटर पर नकद)</option>
@@ -190,28 +195,27 @@
 
         <div id="upiPayBox" class="upi-box">
           <p><strong>UPI ID:</strong> <span id="checkoutUpiId"></span></p>
-          <a id="upiDeepLink" class="btn btn-upi" href="#">📲 UPI ऐप में पेमेंट खोलें</a>
+          <a id="upiDeepLink" class="btn btn-upi" href="#">UPI ऐप में भुगतान खोलें</a>
         </div>
 
         <div class="btn-row">
-          <button type="button" id="placeOrderBtn" class="btn btn-primary">✅ ऑर्डर पक्का करें और बिल पाएं</button>
+          <button type="button" id="placeOrderBtn" class="btn btn-primary">ऑर्डर कन्फ़र्म करें और बिल बनाएं</button>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- नीचे चिपका हुआ कार्ट बार -->
   <div id="stickyCartBar" class="sticky-cart hidden">
-    <span id="stickyCartSummary">0 आइटम | ₹0</span>
-    <a href="#checkoutCard" class="btn btn-light-sm">ऑर्डर देखें →</a>
+    <span id="stickyCartSummary">0 आइटम • ₹0</span>
+    <a href="#checkoutCard" class="btn-light-sm">बिल देखें →</a>
   </div>
 
   <!-- डिजिटल बिल मोडल -->
   <div id="billModal" class="modal hidden">
     <div class="modal-card" id="printableBill">
       <div class="bill-header">
-        <h3 id="billShopName">दुकान का नाम</h3>
-        <p>डिजिटल ऑर्डर रसीद (Estimate / Receipt)</p>
+        <h3 id="billShopName">दुकान</h3>
+        <p>डिजिटल ऑर्डर रसीद (Order Receipt)</p>
         <small id="billMeta"></small>
       </div>
       <div id="billBody" class="bill-body"></div>
@@ -220,8 +224,8 @@
         <span id="billPaymentStatus" class="badge">UPI</span>
       </div>
       <div class="btn-row no-print">
-        <button type="button" id="whatsappBillBtn" class="btn btn-upi">💬 WhatsApp पर बिल भेजें</button>
-        <button type="button" onclick="window.print()" class="btn btn-secondary">🖨️ प्रिंट / PDF</button>
+        <button type="button" id="whatsappBillBtn" class="btn btn-upi">WhatsApp बिल भेजें</button>
+        <button type="button" onclick="window.print()" class="btn btn-secondary">प्रिंट / PDF</button>
         <button type="button" id="closeBillBtn" class="btn btn-outline">बंद करें</button>
       </div>
     </div>
