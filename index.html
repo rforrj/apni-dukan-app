@@ -16,7 +16,10 @@
         <p id="headerSubtitle">Smart Storefront • Instant UPI • Live Sync</p>
       </div>
     </div>
-    <button id="modeSwitchBtn" class="btn btn-glass hidden" type="button">दुकानदार लॉगिन</button>
+    <div class="btn-row" style="margin-top:0;">
+      <button id="modeSwitchBtn" class="btn btn-glass hidden" type="button">दुकानदार लॉगिन</button>
+      <button id="topLogoutBtn" class="btn btn-danger btn-sm hidden" type="button">लॉगआउट</button>
+    </div>
   </header>
 
   <main class="container">
@@ -27,11 +30,10 @@
       <p class="muted">नया डिजिटल स्टोर शुरू करने के लिए रजिस्टर करें, या पहले से बनी दुकान में PIN से लॉगिन करें।</p>
 
       <div class="btn-row" style="margin-bottom: 14px;">
-        <button type="button" id="showRegisterModeBtn" class="btn btn-primary active">नया स्टोर रजिस्टर करें</button>
+        <button type="button" id="showRegisterModeBtn" class="btn btn-primary">नया स्टोर रजिस्टर करें</button>
         <button type="button" id="showLoginModeBtn" class="btn btn-secondary">मौजूद स्टोर में लॉगिन करें</button>
       </div>
 
-      <!-- नया रजिस्टर फ़ॉर्म -->
       <div id="registerPane">
         <form id="createShopForm" class="grid-form">
           <input type="text" id="shopNameInput" placeholder="दुकान का नाम (जैसे: Sharma Kirana)" required />
@@ -43,7 +45,6 @@
         </form>
       </div>
 
-      <!-- मौजूद स्टोर लॉगिन पैनल -->
       <div id="existingLoginPane" class="hidden">
         <p class="muted">अपनी दुकान चुनें और 4 अंकों का PIN डालें:</p>
         <div id="existingShopsWrap" class="chip-row" style="margin-bottom: 12px;"></div>
@@ -91,19 +92,18 @@
           <strong id="kpiSales">₹0</strong>
         </div>
         <div class="kpi-card">
-          <span>पेंडिंग / उधार</span>
-          <strong id="kpiPending">₹0</strong>
+          <span>औसत रेटिंग</span>
+          <strong id="kpiRating">0.0 ★</strong>
         </div>
       </div>
 
       <nav class="tab-bar">
         <button class="tab-btn active" data-tab="ordersTab" type="button">ऑर्डर व बिल</button>
         <button class="tab-btn" data-tab="menuTab" type="button">मेनू व फ़ोटो</button>
-        <button class="tab-btn" data-tab="qrTab" type="button">QR कार्ड</button>
-        <button class="tab-btn" data-tab="settingsTab" type="button">सेटिंग्स</button>
+        <button class="tab-btn" data-tab="qrTab" type="button">QR व लिंक</button>
+        <button class="tab-btn" data-tab="settingsTab" type="button">रिव्यू व सेटिंग्स</button>
       </nav>
 
-      <!-- ऑर्डर व बिल -->
       <div id="ordersTab" class="tab-panel">
         <div class="card">
           <h3>लाइव ऑर्डर और डिजिटल रसीद</h3>
@@ -111,7 +111,6 @@
         </div>
       </div>
 
-      <!-- मेनू व फ़ोटो -->
       <div id="menuTab" class="tab-panel hidden">
         <div class="card">
           <h3>नया आइटम जोड़ें</h3>
@@ -142,7 +141,6 @@
         </div>
       </div>
 
-      <!-- QR कार्ड -->
       <div id="qrTab" class="tab-panel hidden">
         <div class="qr-cards-grid">
           <div class="qr-card">
@@ -151,7 +149,7 @@
             <div class="qr-frame">
               <img id="menuQrImg" alt="Customer Menu QR" />
             </div>
-            <p class="qr-hint">मेनू देखने और ऑर्डर करने के लिए स्कैन करें</p>
+            <p class="qr-hint">इस दुकान के ग्राहक लिंक और QR को शेयर करें</p>
             <p id="menuUrlText" class="url-pill"></p>
             <div class="btn-row">
               <button type="button" id="copyMenuLinkBtn" class="btn btn-secondary">लिंक कॉपी करें</button>
@@ -171,17 +169,20 @@
         </div>
       </div>
 
-      <!-- सेटिंग्स -->
       <div id="settingsTab" class="tab-panel hidden">
         <div class="card">
-          <h3>स्टोर विवरण</h3>
+          <h3>स्टोर विवरण व लॉगआउट</h3>
           <p id="settingsInfoText" class="muted"></p>
           <div class="btn-row">
             <button type="button" id="switchToCustomerBtn" class="btn btn-primary">ग्राहक व्यू देखें</button>
-            <button type="button" id="lockShopBtn" class="btn btn-secondary">डैशबोर्ड लॉक करें</button>
             <button type="button" id="newShopBtn" class="btn btn-outline">+ नई दुकान बनाएं</button>
             <button type="button" id="logoutOwnerBtn" class="btn btn-danger">लॉगआउट</button>
           </div>
+        </div>
+
+        <div class="card">
+          <h3>ग्राहक रेटिंग व रिव्यू</h3>
+          <div id="ownerFeedbackList" class="stack-list"></div>
         </div>
       </div>
     </section>
@@ -228,6 +229,28 @@
         <div class="btn-row">
           <button type="button" id="placeOrderBtn" class="btn btn-primary">ऑर्डर कन्फ़र्म करें और बिल बनाएं</button>
         </div>
+      </div>
+
+      <!-- ग्राहक रेटिंग व ऐप फीडबैक -->
+      <div class="card">
+        <h3>दुकान व ऐप को रेटिंग / फीडबैक दें</h3>
+        <form id="feedbackForm" class="grid-form">
+          <input type="text" id="feedbackNameInput" placeholder="आपका नाम (वैकल्पिक)" />
+          <select id="feedbackRatingSelect">
+            <option value="5">★★★★★ (5 — बहुत बढ़िया)</option>
+            <option value="4">★★★★☆ (4 — अच्छा)</option>
+            <option value="3">★★★☆☆ (3 — ठीक है)</option>
+            <option value="2">★★☆☆☆ (2 — सुधार ज़रूरी)</option>
+            <option value="1">★☆☆☆☆ (1 — खराब)</option>
+          </select>
+          <select id="feedbackTargetSelect">
+            <option value="shop">इस दुकान के लिए फीडबैक</option>
+            <option value="app">ApniDukan ऐप के लिए फीडबैक</option>
+          </select>
+          <input type="text" id="feedbackCommentInput" placeholder="अपना अनुभव या सुझाव लिखें..." required />
+          <button type="submit" class="btn btn-secondary">फीडबैक भेजें</button>
+        </form>
+        <div id="customerReviewsList" class="stack-list" style="margin-top: 12px;"></div>
       </div>
     </section>
   </main>

@@ -4,6 +4,7 @@ import {
   collection,
   doc,
   setDoc,
+  addDoc,
   updateDoc,
   onSnapshot,
   arrayUnion
@@ -22,8 +23,9 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const shopsCol = collection(db, "shops");
+const appFeedbackCol = collection(db, "app_feedbacks");
 
-const CACHE_KEY = "apnidukan_pro_cache_v3";
+const CACHE_KEY = "apnidukan_pro_cache_v4";
 let state = { shops: [] };
 try {
   const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || '{"shops":[]}');
@@ -34,7 +36,7 @@ try {
 
 let activeShopId = null;
 let unlockedShopId = null;
-let authScreenMode = "register"; // "register" | "login"
+let authScreenMode = "register";
 let cart = [];
 let selectedCategory = "सभी";
 let pendingPhotoDataUrl = "";
@@ -72,12 +74,8 @@ function syncUrlShopId(shopId) {
 
 function setAuthScreenMode(mode) {
   authScreenMode = mode === "login" ? "login" : "register";
-  if ($("registerPane")) {
-    $("registerPane").classList.toggle("hidden", authScreenMode !== "register");
-  }
-  if ($("existingLoginPane")) {
-    $("existingLoginPane").classList.toggle("hidden", authScreenMode !== "login");
-  }
+  if ($("registerPane")) $("registerPane").classList.toggle("hidden", authScreenMode !== "register");
+  if ($("existingLoginPane")) $("existingLoginPane").classList.toggle("hidden", authScreenMode !== "login");
   if ($("showRegisterModeBtn")) {
     $("showRegisterModeBtn").classList.toggle("btn-primary", authScreenMode === "register");
     $("showRegisterModeBtn").classList.toggle("btn-secondary", authScreenMode !== "register");
@@ -86,28 +84,6 @@ function setAuthScreenMode(mode) {
     $("showLoginModeBtn").classList.toggle("btn-primary", authScreenMode === "login");
     $("showLoginModeBtn").classList.toggle("btn-secondary", authScreenMode !== "login");
   }
-}
-
-function compressImage(file, maxWidth = 640, quality = 0.72) {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxWidth / (img.width || maxWidth));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round((img.width || maxWidth) * scale));
-        canvas.height = Math.max(1, Math.round((img.height || maxWidth) * scale));
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", quality));
-      };
-      img.onerror = () => resolve("");
-      img.src = e.target.result;
-    };
-    reader.onerror = () => resolve("");
-    reader.readAsDataURL(file);
-  });
 }
 
 function performOwnerLogout() {
@@ -124,14 +100,9 @@ function performOwnerLogout() {
 }
 
 function startRealtimeSync() {
-  if (typeof unsubscribeShops === "function") {
-    unsubscribeShops();
-  }
-
+  if (typeof unsubscribeShops === "function") unsubscribeShops();
   const urlShopId = new URLSearchParams(window.location.search).get("shop");
-  if (urlShopId) {
-    activeShopId = urlShopId;
-  }
+  if (urlShopId) activeShopId = urlShopId;
 
   unsubscribeShops = onSnapshot(
     shopsCol,
@@ -146,24 +117,18 @@ function startRealtimeSync() {
           pin: String(data.pin || ""),
           recoveryCode: String(data.recoveryCode || ""),
           items: Array.isArray(data.items) ? data.items : [],
-          orders: Array.isArray(data.orders) ? data.orders : []
+          orders: Array.isArray(data.orders) ? data.orders : [],
+          feedbacks: Array.isArray(data.feedbacks) ? data.feedbacks : []
         };
       });
       saveCache();
-
       if (activeShopId && !state.shops.some((s) => s.id === activeShopId)) {
         activeShopId = null;
-        if (unlockedShopId && !state.shops.some((s) => s.id === unlockedShopId)) {
-          unlockedShopId = null;
-        }
+        if (unlockedShopId && !state.shops.some((s) => s.id === unlockedShopId)) unlockedShopId = null;
       }
-
-      // ध्यान दें: बिना ?shop के आने वाले नए विज़िटर को कोई पुराना स्टोर अपने आप नहीं दिखाया जाता
       renderAll();
     },
-    (err) => {
-      console.error("Firestore sync error:", err);
-    }
+    (err) => console.error("Firestore sync error:", err)
   );
 }
 
@@ -179,6 +144,7 @@ function renderAll() {
     $("stickyCartBar").classList.add("hidden");
     $("headerShopName").textContent = "ApniDukan";
     $("modeSwitchBtn").classList.add("hidden");
+    if ($("topLogoutBtn")) $("topLogoutBtn").classList.add("hidden");
     setAuthScreenMode(authScreenMode);
     return;
   }
@@ -192,13 +158,15 @@ function renderAll() {
     $("customerView").classList.add("hidden");
     $("stickyCartBar").classList.add("hidden");
     $("ownerDashboard").classList.remove("hidden");
-    $("modeSwitchBtn").textContent = "लॉगआउट";
+    $("modeSwitchBtn").textContent = "ग्राहक व्यू";
+    if ($("topLogoutBtn")) $("topLogoutBtn").classList.remove("hidden");
     renderOwnerDashboard(shop);
   } else {
     $("setupSection").classList.add("hidden");
     $("ownerDashboard").classList.add("hidden");
     $("customerView").classList.remove("hidden");
     $("modeSwitchBtn").textContent = "दुकानदार लॉगिन";
+    if ($("topLogoutBtn")) $("topLogoutBtn").classList.add("hidden");
     renderCustomerView(shop);
   }
 }
@@ -207,12 +175,10 @@ function renderExistingShops() {
   const wrap = $("existingShopsWrap");
   if (!wrap) return;
   wrap.innerHTML = "";
-
   if (!state.shops.length) {
     wrap.innerHTML = "<p class='muted'>अभी कोई रजिस्टर्ड दुकान नहीं है। पहले नया स्टोर रजिस्टर करें।</p>";
     return;
   }
-
   state.shops.forEach((s) => {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -220,9 +186,7 @@ function renderExistingShops() {
     btn.textContent = s.name;
     btn.onclick = () => {
       activeShopId = s.id;
-      if (unlockedShopId !== s.id) {
-        unlockedShopId = null;
-      }
+      if (unlockedShopId !== s.id) unlockedShopId = null;
       renderExistingShops();
     };
     wrap.appendChild(btn);
@@ -242,9 +206,7 @@ if ($("showRegisterModeBtn")) {
 if ($("showLoginModeBtn")) {
   $("showLoginModeBtn").addEventListener("click", () => {
     unlockedShopId = null;
-    if (!activeShopId && state.shops.length > 0) {
-      activeShopId = state.shops[0].id;
-    }
+    if (!activeShopId && state.shops.length > 0) activeShopId = state.shops[0].id;
     setAuthScreenMode("login");
     renderAll();
   });
@@ -253,17 +215,14 @@ if ($("showLoginModeBtn")) {
 if ($("gatewayUnlockBtn")) {
   $("gatewayUnlockBtn").addEventListener("click", () => {
     const shop = getActiveShop();
-    if (!shop) {
-      alert("पहले अपनी दुकान चुनें।");
-      return;
-    }
+    if (!shop) return alert("पहले अपनी दुकान चुनें।");
     if ($("gatewayPinInput").value.trim() === String(shop.pin)) {
       unlockedShopId = shop.id;
       $("gatewayPinInput").value = "";
       syncUrlShopId(shop.id);
       renderAll();
     } else {
-      alert("इस दुकान (" + shop.name + ") का PIN गलत है।");
+      alert("इस दुकान का PIN गलत है।");
     }
   });
 }
@@ -271,24 +230,17 @@ if ($("gatewayUnlockBtn")) {
 if ($("gatewayResetPinBtn")) {
   $("gatewayResetPinBtn").addEventListener("click", async () => {
     const shop = getActiveShop();
-    if (!shop) {
-      alert("पहले अपनी दुकान चुनें।");
-      return;
-    }
+    if (!shop) return;
     const code = $("gatewayRecoveryInput").value.trim();
     const newPin = $("gatewayNewPinInput").value.trim();
     if (code === String(shop.recoveryCode) && newPin.length === 4) {
-      try {
-        await updateDoc(doc(db, "shops", shop.id), { pin: newPin });
-        unlockedShopId = shop.id;
-        $("gatewayRecoveryInput").value = "";
-        $("gatewayNewPinInput").value = "";
-        syncUrlShopId(shop.id);
-        alert("नया PIN सेव हो गया।");
-        renderAll();
-      } catch (err) {
-        alert("PIN अपडेट नहीं हो सका: " + (err && err.message ? err.message : "एरर"));
-      }
+      await updateDoc(doc(db, "shops", shop.id), { pin: newPin });
+      unlockedShopId = shop.id;
+      $("gatewayRecoveryInput").value = "";
+      $("gatewayNewPinInput").value = "";
+      syncUrlShopId(shop.id);
+      alert("नया PIN सेव हो गया।");
+      renderAll();
     } else {
       alert("Secret Recovery Code गलत है या PIN 4 अंकों का नहीं है।");
     }
@@ -306,7 +258,8 @@ $("createShopForm").addEventListener("submit", async (e) => {
       pin: $("shopPinInput").value.trim(),
       recoveryCode: $("shopRecoveryInput").value.trim(),
       items: [],
-      orders: []
+      orders: [],
+      feedbacks: []
     };
     await setDoc(doc(db, "shops", shopId), newShop);
     activeShopId = shopId;
@@ -316,20 +269,39 @@ $("createShopForm").addEventListener("submit", async (e) => {
     e.target.reset();
     renderAll();
   } catch (err) {
-    console.error("Create shop failed:", err);
-    alert("दुकान सेव नहीं हो सकी: " + (err && err.message ? err.message : "नेटवर्क या परमिशन जांचें"));
+    alert("दुकान सेव नहीं हो सकी: " + err.message);
   }
 });
 
 $("modeSwitchBtn").addEventListener("click", () => {
   if (isCurrentShopUnlocked()) {
-    performOwnerLogout();
+    unlockedShopId = null;
+    renderAll();
   } else {
     $("pinUnlockSection").classList.toggle("hidden");
     $("unlockPinInput").value = "";
     $("unlockPinInput").focus();
   }
 });
+
+if ($("topLogoutBtn")) $("topLogoutBtn").addEventListener("click", performOwnerLogout);
+if ($("logoutOwnerBtn")) $("logoutOwnerBtn").addEventListener("click", performOwnerLogout);
+if ($("switchToCustomerBtn")) {
+  $("switchToCustomerBtn").addEventListener("click", () => {
+    unlockedShopId = null;
+    renderAll();
+  });
+}
+if ($("newShopBtn")) {
+  $("newShopBtn").addEventListener("click", () => {
+    activeShopId = null;
+    unlockedShopId = null;
+    cart = [];
+    authScreenMode = "register";
+    syncUrlShopId(null);
+    renderAll();
+  });
+}
 
 $("unlockBtn").addEventListener("click", () => {
   const shop = getActiveShop();
@@ -340,7 +312,7 @@ $("unlockBtn").addEventListener("click", () => {
     $("pinUnlockSection").classList.add("hidden");
     renderAll();
   } else {
-    alert("इस दुकान (" + shop.name + ") का PIN गलत है। सही PIN डालें या Secret Recovery Code से रीसेट करें।");
+    alert("PIN गलत है।");
   }
 });
 
@@ -350,19 +322,13 @@ $("resetPinBtn").addEventListener("click", async () => {
   const code = $("verifyRecoveryInput").value.trim();
   const newPin = $("newPinInput").value.trim();
   if (code === String(shop.recoveryCode) && newPin.length === 4) {
-    try {
-      await updateDoc(doc(db, "shops", shop.id), { pin: newPin });
-      unlockedShopId = shop.id;
-      $("verifyRecoveryInput").value = "";
-      $("newPinInput").value = "";
-      $("pinUnlockSection").classList.add("hidden");
-      alert("नया PIN सेव हो गया।");
-      renderAll();
-    } catch (err) {
-      alert("PIN अपडेट नहीं हो सका: " + (err && err.message ? err.message : "एरर"));
-    }
+    await updateDoc(doc(db, "shops", shop.id), { pin: newPin });
+    unlockedShopId = shop.id;
+    $("pinUnlockSection").classList.add("hidden");
+    alert("नया PIN सेव हो गया।");
+    renderAll();
   } else {
-    alert("Secret Recovery Code गलत है या PIN 4 अंकों का नहीं है।");
+    alert("Recovery Code या 4 अंकों का PIN जांचें।");
   }
 });
 
@@ -374,6 +340,27 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
     $(btn.dataset.tab).classList.remove("hidden");
   });
 });
+
+function compressImage(file, maxWidth = 640, quality = 0.72) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round((img.width || maxWidth) * scale));
+        canvas.height = Math.max(1, Math.round((img.height || maxWidth) * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = () => resolve("");
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 $("itemPhotoInput").addEventListener("change", async (e) => {
   const file = e.target.files && e.target.files[0];
@@ -395,38 +382,35 @@ $("addItemForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const shop = getActiveShop();
   if (!shop) return;
-  try {
-    const newItem = {
-      id: "item_" + Date.now().toString(36),
-      name: $("itemNameInput").value.trim(),
-      price: Number($("itemPriceInput").value),
-      category: $("itemCategoryInput").value,
-      photo: pendingPhotoDataUrl,
-      inStock: true
-    };
-    await updateDoc(doc(db, "shops", shop.id), {
-      items: arrayUnion(newItem)
-    });
-    pendingPhotoDataUrl = "";
-    $("photoPreviewWrap").classList.add("hidden");
-    e.target.reset();
-  } catch (err) {
-    console.error("Add item failed:", err);
-    alert("आइटम सेव नहीं हो सका: " + (err && err.message ? err.message : "एरर"));
-  }
+  const newItem = {
+    id: "item_" + Date.now().toString(36),
+    name: $("itemNameInput").value.trim(),
+    price: Number($("itemPriceInput").value),
+    category: $("itemCategoryInput").value,
+    photo: pendingPhotoDataUrl,
+    inStock: true
+  };
+  await updateDoc(doc(db, "shops", shop.id), { items: arrayUnion(newItem) });
+  pendingPhotoDataUrl = "";
+  $("photoPreviewWrap").classList.add("hidden");
+  e.target.reset();
 });
 
+function getAverageRating(feedbacks) {
+  if (!Array.isArray(feedbacks) || !feedbacks.length) return "0.0 ★";
+  const avg = feedbacks.reduce((sum, f) => sum + (Number(f.rating) || 0), 0) / feedbacks.length;
+  return `${avg.toFixed(1)} ★ (${feedbacks.length})`;
+}
+
 function renderOwnerDashboard(shop) {
-  const orders = Array.isArray(shop.orders) ? shop.orders : [];
-  const items = Array.isArray(shop.items) ? shop.items : [];
+  const orders = shop.orders || [];
+  const items = shop.items || [];
+  const feedbacks = shop.feedbacks || [];
   const totalSales = orders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
-  const pendingSales = orders
-    .filter((o) => o.status !== "Paid")
-    .reduce((sum, o) => sum + (Number(o.total) || 0), 0);
 
   $("kpiOrders").textContent = orders.length;
   $("kpiSales").textContent = "₹" + totalSales.toLocaleString("en-IN");
-  $("kpiPending").textContent = "₹" + pendingSales.toLocaleString("en-IN");
+  $("kpiRating").textContent = getAverageRating(feedbacks);
 
   const menuGrid = $("ownerMenuGrid");
   menuGrid.innerHTML = items.length ? "" : "<p class='muted'>अभी कोई आइटम नहीं जुड़ा है।</p>";
@@ -448,32 +432,21 @@ function renderOwnerDashboard(shop) {
           <button type="button" class="btn btn-sm btn-secondary" data-toggle="${item.id}">${item.inStock ? "Stock बंद" : "Stock चालू"}</button>
           <button type="button" class="btn btn-sm btn-danger" data-del="${item.id}">हटाएं</button>
         </div>
-      </div>
-    `;
+      </div>`;
     menuGrid.appendChild(card);
   });
 
   menuGrid.querySelectorAll("[data-toggle]").forEach((btn) => {
     btn.onclick = async () => {
-      try {
-        const updatedItems = items.map((i) =>
-          i.id === btn.dataset.toggle ? { ...i, inStock: !i.inStock } : i
-        );
-        await updateDoc(doc(db, "shops", shop.id), { items: updatedItems });
-      } catch (err) {
-        alert("स्टॉक अपडेट नहीं हो सका: " + err.message);
-      }
+      const updated = items.map((i) => (i.id === btn.dataset.toggle ? { ...i, inStock: !i.inStock } : i));
+      await updateDoc(doc(db, "shops", shop.id), { items: updated });
     };
   });
 
   menuGrid.querySelectorAll("[data-del]").forEach((btn) => {
     btn.onclick = async () => {
-      try {
-        const updatedItems = items.filter((i) => i.id !== btn.dataset.del);
-        await updateDoc(doc(db, "shops", shop.id), { items: updatedItems });
-      } catch (err) {
-        alert("आइटम हट नहीं सका: " + err.message);
-      }
+      const updated = items.filter((i) => i.id !== btn.dataset.del);
+      await updateDoc(doc(db, "shops", shop.id), { items: updated });
     };
   });
 
@@ -494,8 +467,7 @@ function renderOwnerDashboard(shop) {
           <button type="button" class="btn btn-sm btn-primary" data-bill="${ord.id}">बिल देखें</button>
           ${ord.status !== "Paid" ? `<button type="button" class="btn btn-sm btn-upi" data-paid="${ord.id}">Paid मार्क करें</button>` : ""}
         </div>
-      </div>
-    `;
+      </div>`;
     ordersList.appendChild(row);
   });
 
@@ -508,15 +480,18 @@ function renderOwnerDashboard(shop) {
 
   ordersList.querySelectorAll("[data-paid]").forEach((btn) => {
     btn.onclick = async () => {
-      try {
-        const updatedOrders = orders.map((o) =>
-          o.id === btn.dataset.paid ? { ...o, status: "Paid" } : o
-        );
-        await updateDoc(doc(db, "shops", shop.id), { orders: updatedOrders });
-      } catch (err) {
-        alert("पेमेंट स्टेटस अपडेट नहीं हो सका: " + err.message);
-      }
+      const updated = orders.map((o) => (o.id === btn.dataset.paid ? { ...o, status: "Paid" } : o));
+      await updateDoc(doc(db, "shops", shop.id), { orders: updated });
     };
+  });
+
+  const fbWrap = $("ownerFeedbackList");
+  fbWrap.innerHTML = feedbacks.length ? "" : "<p class='muted'>अभी कोई ग्राहक फीडबैक नहीं आया है।</p>";
+  [...feedbacks].reverse().forEach((f) => {
+    const div = document.createElement("div");
+    div.className = "order-row";
+    div.innerHTML = `<strong>${f.name || "ग्राहक"} • ${"★".repeat(Number(f.rating) || 5)}</strong><p class='muted' style='margin:4px 0 0;'>${f.comment}</p>`;
+    fbWrap.appendChild(div);
   });
 
   const baseUrl = window.location.origin + window.location.pathname;
@@ -529,49 +504,22 @@ function renderOwnerDashboard(shop) {
   $("upiIdDisplay").textContent = "UPI: " + shop.upi;
   $("menuQrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(menuLink)}`;
   $("upiQrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiUri)}`;
-
-  $("settingsInfoText").textContent = `दुकान: ${shop.name} | UPI: ${shop.upi} | आइटम: ${items.length}`;
+  $("settingsInfoText").textContent = `दुकान: ${shop.name} | Shop ID: ${shop.id} | UPI: ${shop.upi}`;
 }
 
 $("copyMenuLinkBtn").addEventListener("click", () => {
   navigator.clipboard.writeText($("menuUrlText").textContent);
-  alert("स्टोर लिंक कॉपी हो गया।");
-});
-
-if ($("switchToCustomerBtn")) {
-  $("switchToCustomerBtn").addEventListener("click", () => {
-    unlockedShopId = null;
-    renderAll();
-  });
-}
-if ($("lockShopBtn")) {
-  $("lockShopBtn").addEventListener("click", () => {
-    unlockedShopId = null;
-    if ($("pinUnlockSection")) $("pinUnlockSection").classList.add("hidden");
-    renderAll();
-  });
-}
-if ($("logoutOwnerBtn")) {
-  $("logoutOwnerBtn").addEventListener("click", performOwnerLogout);
-}
-
-$("newShopBtn").addEventListener("click", () => {
-  activeShopId = null;
-  unlockedShopId = null;
-  cart = [];
-  authScreenMode = "register";
-  syncUrlShopId(null);
-  renderAll();
+  alert("इस दुकान का लिंक कॉपी हो गया।");
 });
 
 function renderCustomerView(shop) {
-  const items = Array.isArray(shop.items) ? shop.items : [];
+  const items = shop.items || [];
+  const feedbacks = shop.feedbacks || [];
   $("heroShopName").textContent = shop.name;
-  $("heroShopMeta").textContent = `UPI: ${shop.upi} • डिजिटल मेनू व रसीद`;
+  $("heroShopMeta").textContent = `UPI: ${shop.upi} • रेटिंग: ${getAverageRating(feedbacks)}`;
 
   const categories = ["सभी", ...new Set(items.map((i) => i.category).filter(Boolean))];
   if (!categories.includes(selectedCategory)) selectedCategory = "सभी";
-
   const chipWrap = $("categoryChips");
   chipWrap.innerHTML = "";
   categories.forEach((cat) => {
@@ -611,15 +559,10 @@ function renderCustomerView(shop) {
           !item.inStock
             ? `<button class="btn btn-secondary btn-sm" disabled>उपलब्ध नहीं</button>`
             : inCart
-            ? `<div class="qty-control">
-                 <button type="button" data-dec="${item.id}">-</button>
-                 <span>${inCart.qty}</span>
-                 <button type="button" data-inc="${item.id}">+</button>
-               </div>`
+            ? `<div class="qty-control"><button type="button" data-dec="${item.id}">-</button><span>${inCart.qty}</span><button type="button" data-inc="${item.id}">+</button></div>`
             : `<button type="button" class="btn btn-primary btn-sm" data-add="${item.id}">+ जोड़ें</button>`
         }
-      </div>
-    `;
+      </div>`;
     grid.appendChild(card);
   });
 
@@ -627,8 +570,42 @@ function renderCustomerView(shop) {
   grid.querySelectorAll("[data-inc]").forEach((b) => (b.onclick = () => updateCart(shop, b.dataset.inc, 1)));
   grid.querySelectorAll("[data-dec]").forEach((b) => (b.onclick = () => updateCart(shop, b.dataset.dec, -1)));
 
+  const revWrap = $("customerReviewsList");
+  revWrap.innerHTML = feedbacks.length ? "" : "<p class='muted'>इस दुकान के लिए पहली रेटिंग दें।</p>";
+  [...feedbacks].slice(-5).reverse().forEach((f) => {
+    const r = document.createElement("div");
+    r.className = "order-row";
+    r.innerHTML = `<strong>${f.name || "ग्राहक"} • ${"★".repeat(Number(f.rating) || 5)}</strong><p class='muted' style='margin:4px 0 0;'>${f.comment}</p>`;
+    revWrap.appendChild(r);
+  });
+
   renderCart(shop);
 }
+
+$("feedbackForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const shop = getActiveShop();
+  if (!shop) return;
+  const entry = {
+    id: "fb_" + Date.now().toString(36),
+    name: $("feedbackNameInput").value.trim() || "ग्राहक",
+    rating: Number($("feedbackRatingSelect").value) || 5,
+    target: $("feedbackTargetSelect").value,
+    comment: $("feedbackCommentInput").value.trim(),
+    createdAt: new Date().toLocaleString("hi-IN")
+  };
+  try {
+    if (entry.target === "app") {
+      await addDoc(appFeedbackCol, { ...entry, shopId: shop.id, shopName: shop.name });
+    } else {
+      await updateDoc(doc(db, "shops", shop.id), { feedbacks: arrayUnion(entry) });
+    }
+    e.target.reset();
+    alert("आपका फीडबैक सेव हो गया, धन्यवाद!");
+  } catch (err) {
+    alert("फीडबैक सेव नहीं हो सका: " + err.message);
+  }
+});
 
 $("customerSearchInput").addEventListener("input", () => {
   const shop = getActiveShop();
@@ -651,22 +628,18 @@ function updateCart(shop, itemId, delta) {
 function renderCart(shop) {
   const count = cart.reduce((s, i) => s + i.qty, 0);
   const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
-
   if (count === 0) {
     $("checkoutCard").classList.add("hidden");
     $("stickyCartBar").classList.add("hidden");
     return;
   }
-
   $("checkoutCard").classList.remove("hidden");
   $("stickyCartBar").classList.remove("hidden");
   $("stickyCartSummary").textContent = `${count} आइटम • ₹${total.toLocaleString("en-IN")}`;
   $("cartTotalAmount").textContent = "₹" + total.toLocaleString("en-IN");
-
   $("cartItemsList").innerHTML = cart
     .map((c) => `<div class="bill-line"><span>${c.name} × ${c.qty}</span><strong>₹${(c.price * c.qty).toLocaleString("en-IN")}</strong></div>`)
     .join("");
-
   const mode = $("paymentModeSelect").value;
   if (mode === "UPI") {
     $("upiPayBox").classList.remove("hidden");
@@ -685,34 +658,24 @@ $("paymentModeSelect").addEventListener("change", () => {
 $("placeOrderBtn").addEventListener("click", async () => {
   const shop = getActiveShop();
   if (!shop || cart.length === 0) return;
-
-  try {
-    const orders = Array.isArray(shop.orders) ? shop.orders : [];
-    const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
-    const mode = $("paymentModeSelect").value;
-    const newOrder = {
-      id: "ord_" + Date.now().toString(36),
-      billNo: "AD-" + String(orders.length + 101),
-      customerName: $("customerNameInput").value.trim() || "ग्राहक",
-      items: [...cart],
-      total,
-      paymentMode: mode,
-      status: mode === "Cash" ? "Paid" : "Pending",
-      createdAt: new Date().toLocaleString("hi-IN")
-    };
-
-    await updateDoc(doc(db, "shops", shop.id), {
-      orders: arrayUnion(newOrder)
-    });
-
-    cart = [];
-    $("customerNameInput").value = "";
-    renderCustomerView(shop);
-    openBillModal(shop, newOrder);
-  } catch (err) {
-    console.error("Place order failed:", err);
-    alert("ऑर्डर सेव नहीं हो सका: " + (err && err.message ? err.message : "एरर"));
-  }
+  const orders = shop.orders || [];
+  const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const mode = $("paymentModeSelect").value;
+  const newOrder = {
+    id: "ord_" + Date.now().toString(36),
+    billNo: "AD-" + String(orders.length + 101),
+    customerName: $("customerNameInput").value.trim() || "ग्राहक",
+    items: [...cart],
+    total,
+    paymentMode: mode,
+    status: mode === "Cash" ? "Paid" : "Pending",
+    createdAt: new Date().toLocaleString("hi-IN")
+  };
+  await updateDoc(doc(db, "shops", shop.id), { orders: arrayUnion(newOrder) });
+  cart = [];
+  $("customerNameInput").value = "";
+  renderCustomerView(shop);
+  openBillModal(shop, newOrder);
 });
 
 function openBillModal(shop, order) {
@@ -742,12 +705,8 @@ $("whatsappBillBtn").addEventListener("click", () => {
     `भुगतान: ${order.paymentMode} (${order.status})`,
     `धन्यवाद!`
   ].join("\n");
-
   const phone = shop.phone ? `91${shop.phone}` : "";
-  const url = phone
-    ? `https://wa.me/${phone}?text=${encodeURIComponent(lines)}`
-    : `https://wa.me/?text=${encodeURIComponent(lines)}`;
-  window.open(url, "_blank");
+  window.open(phone ? `https://wa.me/${phone}?text=${encodeURIComponent(lines)}` : `https://wa.me/?text=${encodeURIComponent(lines)}`, "_blank");
 });
 
 $("closeBillBtn").addEventListener("click", () => $("billModal").classList.add("hidden"));
