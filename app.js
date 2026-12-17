@@ -92,6 +92,15 @@ function compressImage(file, maxWidth = 640, quality = 0.72) {
   });
 }
 
+function performOwnerLogout() {
+  unlockedShopId = null;
+  cart = [];
+  selectedCategory = "सभी";
+  if ($("unlockPinInput")) $("unlockPinInput").value = "";
+  if ($("pinUnlockSection")) $("pinUnlockSection").classList.add("hidden");
+  renderAll();
+}
+
 function startRealtimeSync() {
   if (typeof unsubscribeShops === "function") {
     unsubscribeShops();
@@ -229,9 +238,7 @@ $("createShopForm").addEventListener("submit", async (e) => {
 
 $("modeSwitchBtn").addEventListener("click", () => {
   if (isCurrentShopUnlocked()) {
-    unlockedShopId = null;
-    $("pinUnlockSection").classList.add("hidden");
-    renderAll();
+    performOwnerLogout();
   } else {
     $("pinUnlockSection").classList.toggle("hidden");
     $("unlockPinInput").value = "";
@@ -446,16 +453,15 @@ $("copyMenuLinkBtn").addEventListener("click", () => {
   alert("स्टोर लिंक कॉपी हो गया।");
 });
 
-$("switchToCustomerBtn").addEventListener("click", () => {
-  unlockedShopId = null;
-  renderAll();
-});
-
-$("lockShopBtn").addEventListener("click", () => {
-  unlockedShopId = null;
-  $("pinUnlockSection").classList.add("hidden");
-  renderAll();
-});
+if ($("switchToCustomerBtn")) {
+  $("switchToCustomerBtn").addEventListener("click", performOwnerLogout);
+}
+if ($("lockShopBtn")) {
+  $("lockShopBtn").addEventListener("click", performOwnerLogout);
+}
+if ($("logoutOwnerBtn")) {
+  $("logoutOwnerBtn").addEventListener("click", performOwnerLogout);
+}
 
 $("newShopBtn").addEventListener("click", () => {
   creatingNewShop = true;
