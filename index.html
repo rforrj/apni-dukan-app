@@ -16,28 +16,53 @@
         <p id="headerSubtitle">Smart Storefront • Instant UPI • Live Sync</p>
       </div>
     </div>
-    <button id="modeSwitchBtn" class="btn btn-glass" type="button">दुकानदार लॉगिन</button>
+    <button id="modeSwitchBtn" class="btn btn-glass hidden" type="button">दुकानदार लॉगिन</button>
   </header>
 
   <main class="container">
-    <!-- दुकान बनाएं / चुनें -->
+    <!-- नया रजिस्टर / मौजूद दुकान लॉगिन गेटवे -->
     <section id="setupSection" class="card surface-elevated">
-      <div class="section-badge">क्लाउड सिंक चालू</div>
-      <h2>अपना डिजिटल स्टोर सेटअप करें</h2>
-      <p class="muted">एक बार विवरण भरें—ग्राहक मेनू QR, डायरेक्ट UPI और डिजिटल बिल सभी डिवाइस पर लाइव रहेंगे।</p>
-      <div id="existingShopsWrap" class="chip-row"></div>
+      <div class="section-badge">दुकानदार रजिस्टर व लॉगिन</div>
+      <h2>ApniDukan Pro में आपका स्वागत है</h2>
+      <p class="muted">नया डिजिटल स्टोर शुरू करने के लिए रजिस्टर करें, या पहले से बनी दुकान में PIN से लॉगिन करें।</p>
 
-      <form id="createShopForm" class="grid-form">
-        <input type="text" id="shopNameInput" placeholder="दुकान का नाम (जैसे: Brothers Café)" required />
-        <input type="text" id="shopUpiInput" placeholder="UPI ID (जैसे: shopname@okicici)" required />
-        <input type="tel" id="shopPhoneInput" placeholder="WhatsApp नंबर (10 अंक, वैकल्पिक)" maxlength="10" />
-        <input type="password" id="shopPinInput" placeholder="4 अंकों का PIN बनाएं" maxlength="4" inputmode="numeric" required />
-        <input type="text" id="shopRecoveryInput" placeholder="Secret Recovery Code (PIN रीसेट के लिए)" required />
-        <button type="submit" class="btn btn-primary">स्टोर शुरू करें</button>
-      </form>
+      <div class="btn-row" style="margin-bottom: 14px;">
+        <button type="button" id="showRegisterModeBtn" class="btn btn-primary active">नया स्टोर रजिस्टर करें</button>
+        <button type="button" id="showLoginModeBtn" class="btn btn-secondary">मौजूद स्टोर में लॉगिन करें</button>
+      </div>
+
+      <!-- नया रजिस्टर फ़ॉर्म -->
+      <div id="registerPane">
+        <form id="createShopForm" class="grid-form">
+          <input type="text" id="shopNameInput" placeholder="दुकान का नाम (जैसे: Sharma Kirana)" required />
+          <input type="text" id="shopUpiInput" placeholder="UPI ID (जैसे: shopname@okicici)" required />
+          <input type="tel" id="shopPhoneInput" placeholder="WhatsApp नंबर (10 अंक, वैकल्पिक)" maxlength="10" />
+          <input type="password" id="shopPinInput" placeholder="4 अंकों का PIN बनाएं" maxlength="4" inputmode="numeric" required />
+          <input type="text" id="shopRecoveryInput" placeholder="Secret Recovery Code (PIN रीसेट के लिए)" required />
+          <button type="submit" class="btn btn-primary">नया स्टोर रजिस्टर करें</button>
+        </form>
+      </div>
+
+      <!-- मौजूद स्टोर लॉगिन पैनल -->
+      <div id="existingLoginPane" class="hidden">
+        <p class="muted">अपनी दुकान चुनें और 4 अंकों का PIN डालें:</p>
+        <div id="existingShopsWrap" class="chip-row" style="margin-bottom: 12px;"></div>
+        <div class="inline-form" style="margin-bottom: 10px;">
+          <input type="password" id="gatewayPinInput" placeholder="चुनी हुई दुकान का 4 अंकों का PIN" maxlength="4" inputmode="numeric" />
+          <button type="button" id="gatewayUnlockBtn" class="btn btn-primary">लॉगिन करें</button>
+        </div>
+        <details class="recovery-box">
+          <summary>PIN भूल गए? Secret Recovery Code से रीसेट करें</summary>
+          <div class="grid-form">
+            <input type="text" id="gatewayRecoveryInput" placeholder="Secret Recovery Code डालें" />
+            <input type="password" id="gatewayNewPinInput" placeholder="नया 4 अंकों का PIN" maxlength="4" inputmode="numeric" />
+            <button type="button" id="gatewayResetPinBtn" class="btn btn-secondary">नया PIN सेव करें</button>
+          </div>
+        </details>
+      </div>
     </section>
 
-    <!-- PIN अनलॉक -->
+    <!-- ग्राहक व्यू के दौरान खुलने वाला PIN अनलॉक बॉक्स -->
     <section id="pinUnlockSection" class="card hidden">
       <h2>दुकानदार डैशबोर्ड अनलॉक करें</h2>
       <div class="inline-form">
@@ -155,6 +180,7 @@
             <button type="button" id="switchToCustomerBtn" class="btn btn-primary">ग्राहक व्यू देखें</button>
             <button type="button" id="lockShopBtn" class="btn btn-secondary">डैशबोर्ड लॉक करें</button>
             <button type="button" id="newShopBtn" class="btn btn-outline">+ नई दुकान बनाएं</button>
+            <button type="button" id="logoutOwnerBtn" class="btn btn-danger">लॉगआउट</button>
           </div>
         </div>
       </div>

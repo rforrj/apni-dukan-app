@@ -23,7 +23,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const shopsCol = collection(db, "shops");
 
-const CACHE_KEY = "apnidukan_pro_cache_v2";
+const CACHE_KEY = "apnidukan_pro_cache_v3";
 let state = { shops: [] };
 try {
   const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || '{"shops":[]}');
@@ -34,7 +34,7 @@ try {
 
 let activeShopId = null;
 let unlockedShopId = null;
-let creatingNewShop = false;
+let authScreenMode = "register"; // "register" | "login"
 let cart = [];
 let selectedCategory = "सभी";
 let pendingPhotoDataUrl = "";
@@ -70,6 +70,24 @@ function syncUrlShopId(shopId) {
   } catch (_) {}
 }
 
+function setAuthScreenMode(mode) {
+  authScreenMode = mode === "login" ? "login" : "register";
+  if ($("registerPane")) {
+    $("registerPane").classList.toggle("hidden", authScreenMode !== "register");
+  }
+  if ($("existingLoginPane")) {
+    $("existingLoginPane").classList.toggle("hidden", authScreenMode !== "login");
+  }
+  if ($("showRegisterModeBtn")) {
+    $("showRegisterModeBtn").classList.toggle("btn-primary", authScreenMode === "register");
+    $("showRegisterModeBtn").classList.toggle("btn-secondary", authScreenMode !== "register");
+  }
+  if ($("showLoginModeBtn")) {
+    $("showLoginModeBtn").classList.toggle("btn-primary", authScreenMode === "login");
+    $("showLoginModeBtn").classList.toggle("btn-secondary", authScreenMode !== "login");
+  }
+}
+
 function compressImage(file, maxWidth = 640, quality = 0.72) {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -94,9 +112,13 @@ function compressImage(file, maxWidth = 640, quality = 0.72) {
 
 function performOwnerLogout() {
   unlockedShopId = null;
+  activeShopId = null;
   cart = [];
   selectedCategory = "सभी";
+  authScreenMode = "login";
+  syncUrlShopId(null);
   if ($("unlockPinInput")) $("unlockPinInput").value = "";
+  if ($("gatewayPinInput")) $("gatewayPinInput").value = "";
   if ($("pinUnlockSection")) $("pinUnlockSection").classList.add("hidden");
   renderAll();
 }
@@ -136,11 +158,7 @@ function startRealtimeSync() {
         }
       }
 
-      if (!activeShopId && !creatingNewShop && state.shops.length > 0) {
-        activeShopId = state.shops[0].id;
-        syncUrlShopId(activeShopId);
-      }
-
+      // ध्यान दें: बिना ?shop के आने वाले नए विज़िटर को कोई पुराना स्टोर अपने आप नहीं दिखाया जाता
       renderAll();
     },
     (err) => {
@@ -161,6 +179,7 @@ function renderAll() {
     $("stickyCartBar").classList.add("hidden");
     $("headerShopName").textContent = "ApniDukan";
     $("modeSwitchBtn").classList.add("hidden");
+    setAuthScreenMode(authScreenMode);
     return;
   }
 
@@ -173,7 +192,7 @@ function renderAll() {
     $("customerView").classList.add("hidden");
     $("stickyCartBar").classList.add("hidden");
     $("ownerDashboard").classList.remove("hidden");
-    $("modeSwitchBtn").textContent = "ग्राहक व्यू";
+    $("modeSwitchBtn").textContent = "लॉगआउट";
     renderOwnerDashboard(shop);
   } else {
     $("setupSection").classList.add("hidden");
@@ -188,24 +207,91 @@ function renderExistingShops() {
   const wrap = $("existingShopsWrap");
   if (!wrap) return;
   wrap.innerHTML = "";
+
+  if (!state.shops.length) {
+    wrap.innerHTML = "<p class='muted'>अभी कोई रजिस्टर्ड दुकान नहीं है। पहले नया स्टोर रजिस्टर करें।</p>";
+    return;
+  }
+
   state.shops.forEach((s) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "chip" + (s.id === activeShopId ? " active" : "");
     btn.textContent = s.name;
     btn.onclick = () => {
-      creatingNewShop = false;
       activeShopId = s.id;
       if (unlockedShopId !== s.id) {
         unlockedShopId = null;
       }
-      cart = [];
-      selectedCategory = "सभी";
-      $("pinUnlockSection").classList.add("hidden");
-      syncUrlShopId(s.id);
-      renderAll();
+      renderExistingShops();
     };
     wrap.appendChild(btn);
+  });
+}
+
+if ($("showRegisterModeBtn")) {
+  $("showRegisterModeBtn").addEventListener("click", () => {
+    activeShopId = null;
+    unlockedShopId = null;
+    syncUrlShopId(null);
+    setAuthScreenMode("register");
+    renderAll();
+  });
+}
+
+if ($("showLoginModeBtn")) {
+  $("showLoginModeBtn").addEventListener("click", () => {
+    unlockedShopId = null;
+    if (!activeShopId && state.shops.length > 0) {
+      activeShopId = state.shops[0].id;
+    }
+    setAuthScreenMode("login");
+    renderAll();
+  });
+}
+
+if ($("gatewayUnlockBtn")) {
+  $("gatewayUnlockBtn").addEventListener("click", () => {
+    const shop = getActiveShop();
+    if (!shop) {
+      alert("पहले अपनी दुकान चुनें।");
+      return;
+    }
+    if ($("gatewayPinInput").value.trim() === String(shop.pin)) {
+      unlockedShopId = shop.id;
+      $("gatewayPinInput").value = "";
+      syncUrlShopId(shop.id);
+      renderAll();
+    } else {
+      alert("इस दुकान (" + shop.name + ") का PIN गलत है।");
+    }
+  });
+}
+
+if ($("gatewayResetPinBtn")) {
+  $("gatewayResetPinBtn").addEventListener("click", async () => {
+    const shop = getActiveShop();
+    if (!shop) {
+      alert("पहले अपनी दुकान चुनें।");
+      return;
+    }
+    const code = $("gatewayRecoveryInput").value.trim();
+    const newPin = $("gatewayNewPinInput").value.trim();
+    if (code === String(shop.recoveryCode) && newPin.length === 4) {
+      try {
+        await updateDoc(doc(db, "shops", shop.id), { pin: newPin });
+        unlockedShopId = shop.id;
+        $("gatewayRecoveryInput").value = "";
+        $("gatewayNewPinInput").value = "";
+        syncUrlShopId(shop.id);
+        alert("नया PIN सेव हो गया।");
+        renderAll();
+      } catch (err) {
+        alert("PIN अपडेट नहीं हो सका: " + (err && err.message ? err.message : "एरर"));
+      }
+    } else {
+      alert("Secret Recovery Code गलत है या PIN 4 अंकों का नहीं है।");
+    }
   });
 }
 
@@ -223,7 +309,6 @@ $("createShopForm").addEventListener("submit", async (e) => {
       orders: []
     };
     await setDoc(doc(db, "shops", shopId), newShop);
-    creatingNewShop = false;
     activeShopId = shopId;
     unlockedShopId = shopId;
     cart = [];
@@ -454,20 +539,27 @@ $("copyMenuLinkBtn").addEventListener("click", () => {
 });
 
 if ($("switchToCustomerBtn")) {
-  $("switchToCustomerBtn").addEventListener("click", performOwnerLogout);
+  $("switchToCustomerBtn").addEventListener("click", () => {
+    unlockedShopId = null;
+    renderAll();
+  });
 }
 if ($("lockShopBtn")) {
-  $("lockShopBtn").addEventListener("click", performOwnerLogout);
+  $("lockShopBtn").addEventListener("click", () => {
+    unlockedShopId = null;
+    if ($("pinUnlockSection")) $("pinUnlockSection").classList.add("hidden");
+    renderAll();
+  });
 }
 if ($("logoutOwnerBtn")) {
   $("logoutOwnerBtn").addEventListener("click", performOwnerLogout);
 }
 
 $("newShopBtn").addEventListener("click", () => {
-  creatingNewShop = true;
   activeShopId = null;
   unlockedShopId = null;
   cart = [];
+  authScreenMode = "register";
   syncUrlShopId(null);
   renderAll();
 });
